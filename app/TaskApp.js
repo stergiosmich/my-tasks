@@ -36,6 +36,27 @@ function fmtRemind(ts) {
   return new Date(ts).toLocaleString("el-GR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" });
 }
 
+
+function isoOf(d) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+function at(daysAhead, h, m = 0) {
+  const d = new Date();
+  d.setDate(d.getDate() + daysAhead);
+  d.setHours(h, m, 0, 0);
+  return d;
+}
+function remindPresets() {
+  const now = new Date();
+  const inHour = new Date(now.getTime() + 60 * 60 * 1000);
+  inHour.setSeconds(0, 0);
+  const list = [["Σε 1 ώρα", inHour]];
+  if (now.getHours() < 18) list.push(["Απόγευμα 18:00", at(0, 18)]);
+  else if (now.getHours() < 21) list.push(["Βράδυ 21:00", at(0, 21)]);
+  list.push(["Αύριο 09:00", at(1, 9)]);
+  return list;
+}
+
 async function api(path, method = "GET", body) {
   const r = await fetch(path, {
     method,
@@ -289,6 +310,14 @@ function TaskEditor({ task, cats, today, onClose, onSaved }) {
           Υπενθύμιση (ειδοποίηση στο κινητό)
           <input type="datetime-local" value={t.remind_at} onChange={set("remind_at")} />
         </label>
+        <div className="quickdates">
+          {remindPresets().map(([label, d]) => (
+            <button key={label} type="button" onClick={() => setT({ ...t, remind_at: toLocalInput(d), due_date: t.due_date || isoOf(d) })}>
+              {label}
+            </button>
+          ))}
+          {t.remind_at && <button type="button" onClick={() => setT({ ...t, remind_at: "" })}>Χωρίς</button>}
+        </div>
         <label>Σημειώσεις<textarea rows={4} value={t.notes} onChange={set("notes")} /></label>
         {err && <p className="err">{err}</p>}
         <div className="actions">
